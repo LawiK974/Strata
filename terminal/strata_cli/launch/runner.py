@@ -267,9 +267,10 @@ def desc_matches(desc: dict, s: S.LaunchSettings) -> bool:
         return False
     if s.family in ("ling-3.2-air", "qwen4-35b-a3b") and s.mtp in ("on", "off") and desc.get("mtp") not in (None, s.mtp):
         return False                                         # the installed config has (or lacks) the MTP sidecar the other way round: setup runs again
-    if s.family not in ("hy4-flash", "inkling-2-mini", "ling-3.2-air", "qwen4-35b-a3b"):
+    if s.family not in ("hy4-flash", "inkling-2-mini", "ling-3.2-air"):
         want_kv = s.kv or ("int8" if (s.context or 32768) > 8192 else "fp16")
-        if desc.get("kv") not in (None, want_kv) and (s.context or 32768) > 8192:
+        stepped = s.family == "qwen4-35b-a3b" and not s.kv      # the fit's automatic step-down (int8 -> k8v4 -> q4_0) may have written a smaller cache than the default: not a mismatch; a named format is never stepped down
+        if not stepped and desc.get("kv") not in (None, want_kv) and (s.context or 32768) > 8192:
             return False
     images = desc.get("images") or "off"
     if s.vision is None:

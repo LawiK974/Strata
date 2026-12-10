@@ -389,6 +389,13 @@ class Launcher(unittest.TestCase):
             self.assertNotIn("--kv", self.apply(self.STRATA_CFG, kv="q4_0"))
             self.assertNotIn("--kv", self.apply(installed), "an old --kv a host without the formats would crash on is removed")
 
+    def test_a_named_format_change_is_detected_for_qwen4(self):
+        d = {"context": 65536, "kv": "int8", "images": "off"}
+        self.assertFalse(R.desc_matches(d, S.LaunchSettings(family=FAM, context=65536, kv="q4_0")))       # the installed config carries int8: setup runs again and writes q4_0
+        self.assertTrue(R.desc_matches(d, S.LaunchSettings(family=FAM, context=65536, kv="int8")))
+        self.assertTrue(R.desc_matches(d, S.LaunchSettings(family=FAM, context=65536)))                   # nothing named: a stepped-down cache is not a mismatch
+        self.assertTrue(R.desc_matches({"context": 65536, "images": "off"}, S.LaunchSettings(family=FAM, context=65536, kv="q4_0")))   # no kv recorded (a Mac writes none): as installed
+
     def test_the_gguf_check_numbers_are_the_one_rule(self):
         notices = S._check_qwen4_gguf(S.LaunchSettings(family=FAM, model=GGUF, context=262144), vram_gb=11.0, ram_gb=48.0, unified=False, vendor="nvidia", cards=[])
         self.assertIsInstance(notices, list)
